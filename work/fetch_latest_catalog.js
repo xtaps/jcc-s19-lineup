@@ -214,13 +214,29 @@ function buildNormalizedCatalog(raw, meta, previousData, previousItems) {
       .filter((item) => item.quality === "转职纹章")
       .map((item) => String(item.name || "").replace(/纹章$/, ""))
   );
+  const rawUnitNameCounts = new Map();
+  for (const unit of raw.units || []) {
+    const key = String(unit.name || "");
+    rawUnitNameCounts.set(key, (rawUnitNameCounts.get(key) || 0) + 1);
+  }
+  const renamedUnits = [];
+  function uniqueUnitName(unit) {
+    const base = String(unit.name || "");
+    if ((rawUnitNameCounts.get(base) || 0) < 2) return base;
+    const traits = Array.isArray(unit.traits) ? unit.traits.map(String) : [];
+    const suffix = traits.find((trait) => trait && !base.includes(trait)) || traits[0];
+    if (!suffix) return base;
+    const renamed = `${base}(${suffix})`;
+    if (renamed !== base) renamedUnits.push(`${base} → ${renamed}`);
+    return renamed;
+  }
   const units = (raw.units || []).map((unit) => {
     const previous = previousUnits.get(String(unit.id)) || {};
     const merged = {
       ...previous,
       id: String(unit.id),
       cost: Number(unit.cost),
-      name: unit.name,
+      name: uniqueUnitName(unit),
       traits: Array.isArray(unit.traits) ? unit.traits.map(String) : [],
       requiresUnlock: Boolean(unit.unlock),
       iconSource: String(unit.icon || previous.iconSource || ""),
@@ -234,6 +250,9 @@ function buildNormalizedCatalog(raw, meta, previousData, previousItems) {
     if (unit.banner) merged.bannerSource = String(unit.banner);
     return merged;
   });
+  if (renamedUnits.length) {
+    console.log(`检测到同名弈子，已按首个羁绊消歧：${[...new Set(renamedUnits)].join("、")}`);
+  }
   const traits = (raw.traits || []).map((trait) =>
     normalizeTrait(trait, units, emblemTraits, previousTraits.get(trait.name))
   );
@@ -368,6 +387,11 @@ async function fetchLatestCatalog(options = {}) {
     }
     if (lastError) throw lastError;
   }
+  console.log(
+    `资料源 ${catalogUrl} 返回：${raw.seasonName || ""} · ${raw.patchDisplay || ""} · 核对日 ${
+      raw.checkedOn || ""
+    }（弈子 ${(raw.units || []).length}，羁绊 ${(raw.traits || []).length}，装备 ${(raw.items || []).length}）`
+  );
   const meta = {
     game: raw.game,
     season: raw.season || "",
