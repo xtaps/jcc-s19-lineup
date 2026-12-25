@@ -1,0 +1,95 @@
+name: 自动更新资料并部署网页
+
+on:
+  schedule:
+    # UTC 22:00 = 北京时间次日 06:00
+    - cron: "0 22 * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "work/**"
+      - "site/**"
+      - ".github/workflows/update-catalog.yml"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  update-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: 安装 Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: 抓取 AITFT 最新弈子、羁绊、装备资料
+        run: node work/fetch_latest_catalog.js --write
+
+      - name: 抓取腾讯官方最新更新公告
+        run: node work/fetch_latest_notice.js --write
+
+      - name: 合并官方公告并生成赛季资料
+        run: node work/build_season_data.js
+
+      - name: 下载缺失真实图标并生成本地数据
+        run: node work/prepare_assets.js
+
+      - name: 校验资料、图标与三阶段阵容
+        run: node work/validate_data.js
+
+      - name: 构建静态站与离线单文件
+        run: node work/build_web.js
+
+      - name: 提交资料、图标与站点更新
+        run: |
+          set -e
+          TRACKED="work/jcc_s19_data.json work/jcc_s19_items.json work/catalog_meta.json work/official_notice.json work/season_data_192d.json work/icon_map.json work/icons_manifest.json site"
+          if [ -n "$(git status --porcelain -- $TRACKED)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add $TRACKED
+            git commit -m "chore: 自动更新官方公告、游戏资料与站点 [skip ci]"
+            git push origin HEAD:main
+          else
+            echo "公告、资料、图标与站点无变化"
+          fi
+
+  deploy:
+    needs: update-and-build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 检出最新站点文件
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: 配置 GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: 上传静态站
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: 部署到 GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

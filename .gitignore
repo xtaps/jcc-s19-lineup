@@ -1,0 +1,8 @@
+.DS_Store
+Thumbs.db
+work/chrome-*/
+work/verify-*.png
+work/verify_report.json
+work/*.log
+outputs/金铲铲之战_S19棱彩音乐盛典_阵容搭配器.html
+outputs/*.zip
