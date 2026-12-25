@@ -13,6 +13,8 @@ const officialNoticePath = path.join(ROOT, "work", "official_notice.json");
 const officialNotice = fs.existsSync(officialNoticePath)
   ? JSON.parse(fs.readFileSync(officialNoticePath, "utf8"))
   : null;
+const catalogMeta = JSON.parse(fs.readFileSync(path.join(ROOT, "work", "catalog_meta.json"), "utf8"));
+const curatedPatch = JSON.parse(fs.readFileSync(path.join(ROOT, "work", "patch_192d.json"), "utf8"));
 
 const errors = [];
 function assert(condition, message) {
@@ -22,9 +24,12 @@ function assert(condition, message) {
 assert(data.units.length === 94, `弈子数量应为 94，实际 ${data.units.length}`);
 assert(data.traits.length === 49, `羁绊数量应为 49，实际 ${data.traits.length}`);
 assert(data.items.length === 150, `装备数量应为 150，实际 ${data.items.length}`);
-assert(data.snapshot.baseVersion === "19.2", `基础版本应为 19.2，实际 ${data.snapshot.baseVersion}`);
-assert(data.snapshot.latestVersion === "19.2d", `合并版本应为 19.2d，实际 ${data.snapshot.latestVersion}`);
-assert(data.snapshot.patchApplied === true, "19.2d 公告修正未合并");
+assert(
+  Boolean(data.snapshot.baseVersion) && data.snapshot.baseVersion === catalogMeta.patchDisplay,
+  `基础版本应与资料源标注一致：snapshot=${data.snapshot.baseVersion}，资料源=${catalogMeta.patchDisplay}`
+);
+assert(Boolean(data.snapshot.latestVersion), "latestVersion 不能为空");
+assert(typeof data.snapshot.patchApplied === "boolean", "patchApplied 应为布尔值");
 assert(
   String(data.snapshot.catalogSource || "").startsWith("https://jcc.aitft.com/"),
   `基础资料源应为远端地址，实际 ${data.snapshot.catalogSource}`
@@ -70,8 +75,56 @@ if (officialNotice) {
   assert(data.snapshot.noticeFetchedAt === officialNotice.fetchedAt, "snapshot.noticeFetchedAt 不一致");
   assert(data.patch.title === officialNotice.title, "页面公告标题未与官方同步");
   assert(data.patch.url === officialNotice.url, "页面公告链接未与官方同步");
+  assert(data.patch.published === officialNotice.published, "页面公告发布时间未与官方同步");
+  assert(data.patch.effective === officialNotice.effective, "页面公告生效时间未与官方同步");
+  assert(data.patch.summary === officialNotice.summary, "页面公告摘要未与官方同步");
   assert(data.snapshot.latestVersion === officialNotice.version, "snapshot.latestVersion 未跟随官方公告");
+  const matchesCurated = officialNotice.version === curatedPatch.version;
+  assert(
+    data.patch.source === (matchesCurated ? "official+curated" : "official-auto"),
+    `patch.source 应为 ${matchesCurated ? "official+curated" : "official-auto"}，实际 ${data.patch.source}`
+  );
+  assert(data.patch.curatedSectionsUsed === matchesCurated, "curatedSectionsUsed 与公告版本不匹配");
+  if (matchesCurated) {
+    assert(
+      JSON.stringify(data.patch.sections) === JSON.stringify(curatedPatch.sections),
+      "同版本公告应保留精编章节内容"
+    );
+  } else {
+    assert(
+      JSON.stringify(data.patch.sections) === JSON.stringify(officialNotice.sections),
+      "新版本公告应使用官方自动解析的章节内容"
+    );
+    assert(data.snapshot.patchApplied === false, "出现新版本公告时不应标记为已合并数值");
+  }
 }
+
+const guardianSixTier = data.traits.find((trait) => trait.name === "护卫")?.tiers?.find(
+  (tier) => tier.countLabel === "6 人"
+);
+const discTrait = data.traits.find((trait) => trait.name === "合成器浪潮");
+const gamblerItem = data.items.find((item) => item.name === "投机者之刃");
+const valuesReflect192d = Boolean(
+  guardianSixTier &&
+    !guardianSixTier.effect.includes("105") &&
+    guardianSixTier.effect.includes("100") &&
+    discTrait &&
+    !discTrait.description.includes("40%") &&
+    discTrait.description.includes("35%【生命上限】") &&
+    gamblerItem &&
+    !gamblerItem.effect.includes("6%几率") &&
+    gamblerItem.effect.includes("5%几率")
+);
+assert(
+  data.snapshot.basePatchAdjustmentsApplied === valuesReflect192d,
+  `basePatchAdjustmentsApplied 应以实际数值为准：期望 ${valuesReflect192d}，实际 ${data.snapshot.basePatchAdjustmentsApplied}`
+);
+const expectedPatchApplied =
+  valuesReflect192d && (!officialNotice || officialNotice.version === curatedPatch.version);
+assert(
+  data.snapshot.patchApplied === expectedPatchApplied,
+  `patchApplied 应为 ${expectedPatchApplied}，实际 ${data.snapshot.patchApplied}`
+);
 
 const unitNames = new Set(data.units.map((unit) => unit.name));
 const itemNames = new Set(data.items.map((item) => item.name));
@@ -206,6 +259,10 @@ if (errors.length) {
         catalogSource: data.snapshot.catalogSource,
         checkedOn: data.snapshot.catalogCheckedOn,
         latestVersion: data.snapshot.latestVersion,
+        baseVersion: data.snapshot.baseVersion,
+        patchApplied: data.snapshot.patchApplied,
+        patchSource: data.snapshot.patchSource,
+        valuesReflect192d,
         notice: officialNotice
           ? {
               version: officialNotice.version,

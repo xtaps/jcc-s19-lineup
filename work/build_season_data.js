@@ -18,7 +18,6 @@ const catalogMetaPath = "work/catalog_meta.json";
 const catalogMeta = fs.existsSync(catalogMetaPath)
   ? JSON.parse(fs.readFileSync(catalogMetaPath, "utf8"))
   : null;
-const appliesPatch192d = !catalogMeta || catalogMeta.patchDisplay === "19.2";
 const compiledDate = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Asia/Shanghai",
   year: "numeric",
@@ -229,12 +228,12 @@ for (const name of recipeByResult.keys()) {
 
 const traits = heroes.traits.map((trait) => {
   const updated = JSON.parse(JSON.stringify(trait));
-  if (appliesPatch192d && updated.name === "护卫") {
+  if (updated.name === "护卫") {
     const tier = updated.tiers.find((item) => item.countLabel === "6 人");
     if (!tier) throw new Error("Missing Guardian 6-piece tier.");
     tier.effect = tier.effect.replace("105", "100").replace("105", "100");
   }
-  if (appliesPatch192d && updated.name === "合成器浪潮") {
+  if (updated.name === "合成器浪潮") {
     updated.description = updated.description.replace("40%", "35%");
   }
   return updated;
@@ -250,7 +249,7 @@ const items = equipment.items.map((sourceItem) => {
     item.stats = item.description;
     item.effect = "";
   }
-  if (appliesPatch192d && item.name === "投机者之刃") {
+  if (item.name === "投机者之刃") {
     item.effect = item.effect.replace("每次攻击有6%几率掉落", "每次攻击有5%几率掉落");
   }
   if (item.category === "成型装备") {
@@ -273,6 +272,21 @@ const items = equipment.items.map((sourceItem) => {
   item.role = roleFor(item);
   return item;
 });
+
+const guardianTrait = traits.find((trait) => trait.name === "护卫");
+const guardianSixTier = guardianTrait?.tiers?.find((tier) => tier.countLabel === "6 人");
+const discTrait = traits.find((trait) => trait.name === "合成器浪潮");
+const gamblerItem = items.find((item) => item.name === "投机者之刃");
+const guardianCorrected = Boolean(
+  guardianSixTier && !guardianSixTier.effect.includes("105") && guardianSixTier.effect.includes("100")
+);
+const discCorrected = Boolean(
+  discTrait && !discTrait.description.includes("40%") && discTrait.description.includes("35%【生命上限】")
+);
+const gamblerCorrected = Boolean(
+  gamblerItem && !gamblerItem.effect.includes("6%几率") && gamblerItem.effect.includes("5%几率")
+);
+const patchValuesEffective = guardianCorrected && discCorrected && gamblerCorrected;
 
 const units = heroes.units.map((unit) => ({
   ...unit,
@@ -310,16 +324,16 @@ const displayPatch = officialHasSections
 
 const latestVersion = officialHasSections
   ? officialNotice.version
-  : appliesPatch192d
+  : patchValuesEffective
     ? patch.version
     : catalogMeta?.patchDisplay || "19.2";
 const latestEffective = officialHasSections
   ? officialNotice.effective || patch.effective
-  : appliesPatch192d
+  : patchValuesEffective
     ? patch.effective
     : `基础资料核对日 ${catalogMeta?.checkedOn || "2026-12-19"}`;
 const patchApplied =
-  appliesPatch192d && (!officialHasSections || officialNotice.version === patch.version);
+  patchValuesEffective && (!officialHasSections || officialNotice.version === patch.version);
 
 const finalData = {
   snapshot: {
@@ -336,7 +350,7 @@ const finalData = {
     catalogFetchedAt: catalogMeta?.fetchedAt || null,
     catalogSignature: catalogMeta?.signature || null,
     patchApplied,
-    basePatchAdjustmentsApplied: appliesPatch192d,
+    basePatchAdjustmentsApplied: patchValuesEffective,
     noticeAutoUpdated: officialHasSections,
     noticeVersion: officialHasSections ? officialNotice.version : null,
     noticeSource: officialHasSections
@@ -406,15 +420,15 @@ fs.writeFileSync(
   "utf8"
 );
 
-const guardian = traits.find((trait) => trait.name === "护卫");
-const disc = traits.find((trait) => trait.name === "合成器浪潮");
-const gambler = items.find((item) => item.name === "投机者之刃");
 console.log({
   units: heroes.units.length,
   traits: traits.length,
   items: items.length,
   recipes: recipeByResult.size,
-  guardian6: guardian.tiers.find((tier) => tier.countLabel === "6 人").effect,
-  disc: disc.description,
-  gambler: gambler.effect
+  baseVersion: catalogMeta?.patchDisplay || null,
+  latestVersion,
+  patchValuesEffective,
+  guardian6: guardianSixTier?.effect,
+  disc: discTrait?.description,
+  gambler: gamblerItem?.effect
 });

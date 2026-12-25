@@ -1344,7 +1344,7 @@ window.startJccApp = function (D) {
         ? "官方自动同步 · 数值已合并"
         : snap.latestVersion === snap.baseVersion
           ? "官方自动同步 · 基础资料已是最新"
-          : "官方自动同步 · 数值调整待资料源跟进"
+          : "官方自动同步 · 数值以基础资料为准"
       : snap.patchApplied
         ? "已合并数值调整"
         : "历史公告";
@@ -1379,7 +1379,7 @@ window.startJccApp = function (D) {
     } else if (snap.noticeAutoUpdated && snap.latestVersion === snap.baseVersion) {
       patchNote = `基础资料已更新至 ${esc(snap.baseVersion)}（核对日 ${esc(snap.baseUpdated)}），官方 ${esc(patch.version)} 公告内容已同步。`;
     } else if (snap.noticeAutoUpdated) {
-      patchNote = `官方公告已自动同步至 ${esc(patch.version)}（${esc(snap.latestEffective)} 生效）；基础资料源目前标注 ${esc(snap.baseVersion)}（核对日 ${esc(snap.baseUpdated)}），新版本数值调整待资料源更新后自动应用，当前弈子/羁绊/装备数值以基础资料为准。`;
+      patchNote = `官方公告已自动同步至 ${esc(patch.version)}（${esc(snap.latestEffective)} 生效）；基础资料源当前标注版本 ${esc(snap.baseVersion)}（核对日 ${esc(snap.baseUpdated)}）。页面弈子/羁绊/装备数值以基础资料与实际抓取结果为准；若官方公告中的数值调整尚未被资料源收录，将在资料源更新后自动生效。`;
     } else {
       patchNote = `基础资料已更新至 ${esc(snap.baseVersion)}（核对日 ${esc(snap.baseUpdated)}）；上方 ${esc(patch.version)} 公告仅作为历史调整记录。`;
     }
