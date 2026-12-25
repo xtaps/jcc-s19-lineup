@@ -322,28 +322,52 @@ async function fetchLatestCatalog(options = {}) {
     ? JSON.parse(fs.readFileSync(itemsPath, "utf8"))
     : null;
 
-  let catalogUrl = options.catalogUrl || null;
-  let rawText;
-  let sourceFile = process.env.JCC_CATALOG_FILE;
-  if (!catalogUrl && !sourceFile) catalogUrl = await discoverCatalogUrl();
-  if (sourceFile) {
-    rawText = fs.readFileSync(sourceFile, "utf8");
-    catalogUrl = `file://${path.resolve(sourceFile).replace(/\\/g, "/")}`;
-  } else {
-    rawText = await requestText(catalogUrl);
-  }
-
+  const sourceFile = process.env.JCC_CATALOG_FILE;
+  const explicitUrl = options.catalogUrl || process.env.JCC_CATALOG_URL || null;
+  let catalogUrl = explicitUrl;
   let raw;
-  try {
-    raw = JSON.parse(rawText);
-  } catch (error) {
-    throw new Error(`资料 JSON 解析失败：${error.message}`);
-  }
-  if (!raw || raw.game !== "金铲铲之战") {
-    throw new Error("数据源游戏不匹配：期望《金铲铲之战》。");
+  let normalized;
+  let lastError = null;
+
+  function parseRaw(rawText) {
+    let parsed;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch (error) {
+      throw new Error(`资料 JSON 解析失败：${error.message}`);
+    }
+    if (!parsed || parsed.game !== "金铲铲之战") {
+      throw new Error("数据源游戏不匹配：期望《金铲铲之战》。");
+    }
+    return parsed;
   }
 
-  const normalized = buildNormalizedCatalog(raw, null, previousData, previousItems);
+  if (sourceFile) {
+    catalogUrl = `file://${path.resolve(sourceFile).replace(/\\/g, "/")}`;
+    raw = parseRaw(fs.readFileSync(sourceFile, "utf8"));
+    normalized = buildNormalizedCatalog(raw, null, previousData, previousItems);
+  } else {
+    const maxAttempts = 4;
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      try {
+        if (!catalogUrl) catalogUrl = await discoverCatalogUrl();
+        raw = parseRaw(await requestText(catalogUrl));
+        normalized = buildNormalizedCatalog(raw, null, previousData, previousItems);
+        lastError = null;
+        break;
+      } catch (error) {
+        lastError = error;
+        if (attempt < maxAttempts) {
+          console.error(
+            `资料抓取第 ${attempt} 次失败：${String(error.message).split("\n")[0]}；${attempt * 3} 秒后重试`
+          );
+          await new Promise((resolve) => setTimeout(resolve, attempt * 3000));
+          if (!explicitUrl) catalogUrl = null;
+        }
+      }
+    }
+    if (lastError) throw lastError;
+  }
   const meta = {
     game: raw.game,
     season: raw.season || "",
