@@ -293,6 +293,8 @@ async function main() {
         boardText: filled.map(el => el.innerText.trim()).join(""),
         boardEmpty: empty.length,
         boardEmptyTexts: [...new Set(empty.map(el => el.innerText.trim()))],
+        gearOwners: document.querySelectorAll("#phaseGuide .phase-gear-owner .avatar").length,
+        gearOwnerIcons: [...document.querySelectorAll("#phaseGuide .phase-gear-owner .avatar-img")].filter(img => img.complete && img.naturalWidth > 0).length,
         fallbackCjk: fallbackTexts.filter(text => /[\\u4e00-\\u9fff]/.test(text)).length
       };
     })()`);
@@ -306,6 +308,8 @@ async function main() {
         itemOnlyInfo.boardEmpty >= 1 &&
         itemOnlyInfo.boardEmptyTexts.length === 1 &&
         itemOnlyInfo.boardEmptyTexts[0] === "+" &&
+        itemOnlyInfo.gearOwners >= 3 &&
+        itemOnlyInfo.gearOwnerIcons >= 3 &&
         itemOnlyInfo.fallbackCjk === 0,
       itemOnlyInfo
     );

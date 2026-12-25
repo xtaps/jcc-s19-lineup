@@ -610,7 +610,7 @@ window.startJccApp = function (D) {
           .map(
             ({ unit, items }) => `
               <div class="phase-gear-line">
-                <span class="phase-gear-owner">${esc(unit.name)}</span>
+                <span class="phase-gear-owner">${avatarHtml(unit, "phase-gear-avatar")}<span>${esc(unit.name)}</span></span>
                 <span class="phase-gear-arrow">→</span>
                 <span class="phase-gear-items">${items.map(phaseItemTag).join("")}</span>
               </div>`
