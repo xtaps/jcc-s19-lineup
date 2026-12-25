@@ -277,6 +277,75 @@ async function main() {
       check(`载入${phase}阶段：${expected} 人`, state.filled === expected && state.active === phase, state);
       check(`${phase}阶段真实头像与装备图标可见`, state.boardIconLoaded >= Math.min(expected, 4) && state.equipIconLoaded >= 1 && state.phaseIconLoaded >= 3 && state.phaseItemLoaded >= 3, state);
     }
+    const itemOnlyInfo = await evaluate(`(() => {
+      const tags = [...document.querySelectorAll("#phaseGuide .phase-item-tag")];
+      const filled = [...document.querySelectorAll("#boardGrid .equip-mini.filled")];
+      const empty = [...document.querySelectorAll("#boardGrid .equip-mini.empty")];
+      const fallbackTexts = [...document.querySelectorAll("#phaseGuide .item-icon-fallback, #boardGrid .item-icon-fallback")].map(el => el.textContent.trim());
+      return {
+        tags: tags.length,
+        tagText: tags.map(el => el.innerText.trim()).join(""),
+        tagIcons: tags.filter(el => {
+          const img = el.querySelector(".item-icon");
+          return img && img.complete && img.naturalWidth > 0;
+        }).length,
+        boardFilled: filled.length,
+        boardText: filled.map(el => el.innerText.trim()).join(""),
+        boardEmpty: empty.length,
+        boardEmptyTexts: [...new Set(empty.map(el => el.innerText.trim()))],
+        fallbackCjk: fallbackTexts.filter(text => /[\\u4e00-\\u9fff]/.test(text)).length
+      };
+    })()`);
+    check(
+      "工坊装备仅展示真实图标且不出现中文",
+      itemOnlyInfo.tags >= 3 &&
+        itemOnlyInfo.tagText === "" &&
+        itemOnlyInfo.tagIcons >= 3 &&
+        itemOnlyInfo.boardFilled >= 1 &&
+        itemOnlyInfo.boardText === "" &&
+        itemOnlyInfo.boardEmpty >= 1 &&
+        itemOnlyInfo.boardEmptyTexts.length === 1 &&
+        itemOnlyInfo.boardEmptyTexts[0] === "+" &&
+        itemOnlyInfo.fallbackCjk === 0,
+      itemOnlyInfo
+    );
+
+    await evaluate(`(() => {
+      const slot = [...document.querySelectorAll("#boardGrid .board-slot.filled")].find(el => el.querySelector(".equip-mini.filled"));
+      if (slot) slot.click();
+    })()`);
+    await sleep(800);
+    const modalItems = await evaluate(`(() => {
+      const slots = [...document.querySelectorAll("#modalContent .equip-slots .equip-slot")];
+      const filled = slots.filter(el => el.classList.contains("filled"));
+      return {
+        open: document.getElementById("modal").classList.contains("open"),
+        slotCount: slots.length,
+        filled: filled.length,
+        filledIcons: filled.filter(el => {
+          const img = el.querySelector(".item-icon");
+          return img && img.complete && img.naturalWidth > 0;
+        }).length,
+        extraText: slots.map(el => el.innerText).join("").replace(/[×+\\s]/g, ""),
+        details: document.querySelectorAll("#modalContent .equipped-details").length,
+        fallbackCjk: [...document.querySelectorAll("#modalContent .item-icon-fallback")].filter(el => /[\\u4e00-\\u9fff]/.test(el.textContent)).length
+      };
+    })()`);
+    check(
+      "弈子装备槽仅展示真实图标与卸下/空位符号",
+      modalItems.open &&
+        modalItems.slotCount === 3 &&
+        modalItems.filled >= 1 &&
+        modalItems.filledIcons >= 1 &&
+        modalItems.extraText === "" &&
+        modalItems.details === 0 &&
+        modalItems.fallbackCjk === 0,
+      modalItems
+    );
+    await screenshot("verify-modal-desktop.png");
+    await evaluate(`document.querySelector(".modal-close").click()`);
+    await sleep(200);
+
     const ionicTraits = await evaluate(`({
       text: document.querySelector("#lineupName").value,
       active: [...document.querySelectorAll("#traitProgress .trait-row.active")].map(row => row.querySelector(".trait-summary-name").innerText + ":" + row.querySelector(".trait-count").innerText)

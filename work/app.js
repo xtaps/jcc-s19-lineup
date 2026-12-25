@@ -524,7 +524,7 @@ window.startJccApp = function (D) {
     const source = iconSourceUrl(entity);
     if (!source) return "";
     const fallback = iconFallbackUrl(entity);
-    return `<img class="${esc(className || "real-icon")}" src="${esc(source)}" alt="${esc(alt || "")}" loading="lazy" decoding="async"${fallback ? ` data-fallback="${esc(fallback)}"` : ""} onerror="if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback}else{this.hidden=true}">`;
+    return `<img class="${esc(className || "real-icon")}" src="${esc(source)}" alt="${esc(alt || "")}" loading="lazy" decoding="async"${fallback ? ` data-fallback="${esc(fallback)}"` : ""} onload="this.parentElement&&this.parentElement.classList.add('has-icon')" onerror="this.parentElement&&this.parentElement.classList.remove('has-icon');if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback}else{this.hidden=true}">`;
   }
 
   function avatarHtml(unit, sizeClass) {
@@ -581,7 +581,7 @@ window.startJccApp = function (D) {
   }
 
   function phaseItemTag(item) {
-    return `<span class="phase-item-tag" title="${esc(item.name)} · ${esc(item.role || item.category || "")}">${itemIconHtml(item, "item-icon-box mini")}<span>${esc(item.name)}</span></span>`;
+    return `<span class="phase-item-tag" title="${esc(item.name)} · ${esc(item.role || item.category || "")}" aria-label="${esc(item.name)}">${itemIconHtml(item, "item-icon-box mini")}</span>`;
   }
 
   function renderPhaseGuide() {
@@ -733,8 +733,8 @@ window.startJccApp = function (D) {
         .map((itemIndex) => {
           const item = slot.items[itemIndex] ? ITEM_BY_ID.get(slot.items[itemIndex]) : null;
           return item
-            ? `<span class="equip-mini filled" title="${esc(item.name)} · ${esc(item.role || "")}">${itemIconHtml(item, "item-icon-box mini")}<span class="equip-mini-name">${esc(item.name)}</span></span>`
-            : `<span class="equip-mini">装备 ${itemIndex + 1}</span>`;
+            ? `<span class="equip-mini filled" title="${esc(item.name)} · ${esc(item.role || "")}" aria-label="${esc(item.name)}">${itemIconHtml(item, "item-icon-box mini")}</span>`
+            : `<span class="equip-mini empty" aria-label="空装备位 ${itemIndex + 1}">+</span>`;
         })
         .join("");
       slots.push(`
@@ -1263,16 +1263,7 @@ window.startJccApp = function (D) {
   }
 
   function itemGlyph(item) {
-    const map = {
-      "基础装备": "基",
-      "成型装备": "装",
-      "光明武器": "光",
-      "特殊装备": "特",
-      "辅助装备": "辅",
-      "神器装备": "神",
-      "转职纹章": "纹"
-    };
-    return map[item.category] || "装";
+    return "◆";
   }
 
   function itemCardHtml(item) {
@@ -1468,18 +1459,12 @@ window.startJccApp = function (D) {
         .map((index) => {
           const item = slot.items[index] ? ITEM_BY_ID.get(slot.items[index]) : null;
           return item
-            ? `<div class="equip-slot filled" title="${esc(item.name)} · ${esc(item.role || "")}">${itemIconHtml(item, "item-icon-box compact")}<span class="equip-slot-name">${esc(item.name)}</span><button class="equip-remove" data-action="remove-equip" data-index="${index}" aria-label="卸下 ${esc(item.name)}">×</button></div>`
-            : `<div class="equip-slot">装备槽 ${index + 1}</div>`;
+            ? `<div class="equip-slot filled" title="${esc(item.name)} · ${esc(item.role || "")}" aria-label="${esc(item.name)}">${itemIconHtml(item, "item-icon-box compact")}<button class="equip-remove" data-action="remove-equip" data-index="${index}" aria-label="卸下 ${esc(item.name)}">×</button></div>`
+            : `<div class="equip-slot empty" aria-label="空装备槽 ${index + 1}">+</div>`;
         })
         .join("");
-      const equippedDetails = slot.items
-        .map((id) => ITEM_BY_ID.get(id))
-        .filter(Boolean)
-        .map((item) => `<div class="equipped-detail">${itemIconHtml(item, "item-icon-box mini")}<div><strong>${esc(item.name)}</strong> · ${esc(item.category)} · ${esc(item.role)}${item.stats ? ` <br>${nl(item.stats)}` : ""}${item.effect ? ` <br>${nl(item.effect)}` : ""}</div></div>`)
-        .join("");
       equipmentHtml = `
-        <div class="equip-slots">${slots}</div>
-        ${equippedDetails ? `<div class="equipped-details">${equippedDetails}</div>` : ""}`;
+        <div class="equip-slots">${slots}</div>`;
       pickerHtml = `
         <div class="modal-picker-head">
           <input id="modalItemSearch" type="search" value="${esc(modalState.q)}" placeholder="搜索装备或效果…" autocomplete="off">
