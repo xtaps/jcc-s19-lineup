@@ -2,18 +2,18 @@
   "game": "金铲铲之战",
   "season": "S20",
   "seasonName": "棱彩音乐盛典",
-  "patchDisplay": "19.2",
-  "rawVersion": "19.19.3",
-  "checkedOn": "2026-12-19",
-  "launchDate": "2026-12-16",
+  "patchDisplay": "19.19.4",
+  "rawVersion": "19.19.4",
+  "checkedOn": "2026-12-25",
+  "launchDate": "2026-12-23",
   "pageUrl": "https://jcc.aitft.com/jcc/database",
   "catalogUrl": "https://jcc.aitft.com/jcc-s19.json",
-  "fetchedAt": "2026-12-25T05:17:44.668Z",
+  "fetchedAt": "2026-12-25T06:07:56.200Z",
   "fetchedDate": "2026-12-25",
   "counts": {
     "units": 94,
     "traits": 49,
     "items": 150
   },
-  "signature": "41c8d7f6f40a14a7a2d1afc60cc6334c72ef891dfaf766936365cf8385d53fca"
+  "signature": "abab91c470d0f7cf473ec6c4cf1e82c40d86bcb78d3be16565614a11e4150844"
 }

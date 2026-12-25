@@ -1,13 +1,13 @@
 {
-  "updatedAt": "2026-12-25T05:37:43.321Z",
+  "updatedAt": "2026-12-25T06:07:59.951Z",
   "iconOrigin": "https://jcc.aitft.com",
   "uniqueIcons": 293,
   "unitIcons": 94,
   "traitIcons": 49,
   "itemIcons": 150,
-  "downloaded": 0,
-  "skipped": 293,
-  "totalBytes": 7253183,
+  "downloaded": 1,
+  "skipped": 292,
+  "totalBytes": 7254045,
   "icons": [
     {
       "source": "/art/jcc/ff903180853e4fb1.ff903180853e.png",
@@ -814,9 +814,9 @@
       "usedBy": 1
     },
     {
-      "source": "/art/jcc/a083c08c1cbf79d8.a083c08c1cbf.png",
-      "file": "icons/a083c08c1cbf79d8.a083c08c1cbf.png",
-      "bytes": 3161,
+      "source": "/art/jcc/42c53e2e09b3d870.42c53e2e09b3.png",
+      "file": "icons/42c53e2e09b3d870.42c53e2e09b3.png",
+      "bytes": 4023,
       "usedBy": 1
     },
     {
