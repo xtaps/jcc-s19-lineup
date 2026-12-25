@@ -14,6 +14,8 @@ const OFFLINE_HTML = path.join(
   "金铲铲之战_S19棱彩音乐盛典_阵容搭配器.html"
 );
 const PROFILE_DIR = path.join(WORK_DIR, "chrome-browser-check");
+const PUBLIC_URL = process.env.JCC_BROWSER_URL || "";
+const REPORT_NAME = PUBLIC_URL ? "verify_report_public.json" : "verify_report.json";
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -132,8 +134,14 @@ async function waitForHttp(url, timeoutMs) {
 async function main() {
   fs.rmSync(PROFILE_DIR, { recursive: true, force: true });
   fs.mkdirSync(PROFILE_DIR, { recursive: true });
-  const { server, port: sitePort } = await startServer();
-  const siteUrl = `http://127.0.0.1:${sitePort}/`;
+  let server = null;
+  let siteUrl = PUBLIC_URL;
+  if (!siteUrl) {
+    const started = await startServer();
+    server = started.server;
+    siteUrl = `http://127.0.0.1:${started.port}/`;
+  }
+  console.log(`验证目标：${siteUrl}`);
   const chrome = spawn(
     CHROME,
     [
@@ -249,7 +257,14 @@ async function main() {
     // Phase loading and icons.
     for (const [phase, expected] of [["early", 4], ["mid", 7], ["late", 9]]) {
       await evaluate(`document.querySelector('[data-action="apply-phase"][data-preset="ionic"][data-phase="${phase}"]').click()`);
-      await sleep(550);
+      await waitFor(
+        `(() => {
+          const ok = (list, need) => [...document.querySelectorAll(list)].filter(img => img.complete && img.naturalWidth > 0).length >= need;
+          return ok("#boardGrid .avatar-img", Math.min(${expected}, 4)) && ok("#boardGrid .equip-mini .item-icon", 1) && ok("#phaseGuide .avatar-img", 3) && ok("#phaseGuide .item-icon", 3);
+        })()`,
+        12000
+      ).catch(() => {});
+      await sleep(200);
       const state = await evaluate(`({
         name: document.getElementById("lineupName").value,
         filled: document.querySelectorAll("#boardGrid .board-slot.filled").length,
@@ -421,13 +436,13 @@ async function main() {
     } catch (error) {
       // Ignore cleanup errors.
     }
-    await new Promise((resolve) => server.close(resolve));
+    if (server) await new Promise((resolve) => server.close(resolve));
   }
 
   const passed = results.filter((item) => item.pass).length;
   const report = { passed, total: results.length, runtimeErrors, results };
   fs.writeFileSync(
-    path.join(WORK_DIR, "verify_report.json"),
+    path.join(WORK_DIR, REPORT_NAME),
     `${JSON.stringify(report, null, 2)}\n`,
     "utf8"
   );
