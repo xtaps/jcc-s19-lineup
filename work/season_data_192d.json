@@ -1,17 +1,17 @@
 {
   "snapshot": {
     "season": "S19 棱彩音乐盛典",
-    "baseVersion": "19.19.4",
+    "baseVersion": "19.2d",
     "baseUpdated": "2026-12-25",
     "latestVersion": "19.2d",
     "latestEffective": "2026-12-24 12:00",
-    "compiledAt": "2026-12-25",
+    "compiledAt": "2026-12-26",
     "patchPublished": "2026-12-23 19:00",
     "catalogSource": "https://jcc.aitft.com/jcc-s19.json",
     "catalogPage": "https://jcc.aitft.com/jcc/database",
     "catalogCheckedOn": "2026-12-25",
-    "catalogFetchedAt": "2026-12-25T06:07:56.200Z",
-    "catalogSignature": "abab91c470d0f7cf473ec6c4cf1e82c40d86bcb78d3be16565614a11e4150844",
+    "catalogFetchedAt": "2026-12-26T02:03:39.435Z",
+    "catalogSignature": "c42e60962fbceea18e4ba54726491854148f8c79f9f0844c10de1e14556bf958",
     "patchApplied": true,
     "basePatchAdjustmentsApplied": true,
     "noticeAutoUpdated": true,
@@ -22,7 +22,7 @@
     "patchSource": "official+curated"
   },
   "report": {
-    "version": "棱彩音乐盛典 · 19.19.4 · 资料更新于 2026-12-25",
+    "version": "棱彩音乐盛典 · 19.2d · 资料更新于 2026-12-25",
     "counts": {
       "units": 94,
       "traits": 49,
